@@ -74,7 +74,7 @@ void mlpnet_jacobian(mlpnet* net, const float* x, float* J);
 // of outputs and np is the total number of parameters.
 // If allocation fails, the function returns -1. Otherwise,
 // it returns the number of iterations taken.
-int mlpnet_train(mlpnet* net, size_t n,
-  const float* X, const float* Y, float* work);
+int mlpnet_train(mlpnet* net, const float* X, const float* Y,
+  size_t n, float* work);
 
 #endif

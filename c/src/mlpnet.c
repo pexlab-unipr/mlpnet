@@ -225,7 +225,7 @@ void mlpnet_jacobian(mlpnet* net, const float* x, float* J)
   }
 }
 
-int mlpnet_train(mlpnet* net, size_t n, const float* X, const float* Y, float* work)
+int mlpnet_train(mlpnet* net, const float* X, const float* Y, size_t n, float* work)
 {
   size_t i, j, k, q, s0, s1, obs, out;
   const size_t np = net->np;
@@ -354,7 +354,7 @@ int mlpnet_train(mlpnet* net, size_t n, const float* X, const float* Y, float* w
     }
     matrixf_multiply(&Jt, &Jt, &A, 1.0f, 0.0f, 0, 1);
     for (i = 0; i < np; i++) {
-      at(&A, i, i) += rho;
+      matrixf_at(&A, i, i) += rho;
       b_data[i] = g_data[i];
     }
     matrixf_solve_chol(&A, &b);
