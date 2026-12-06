@@ -17,8 +17,6 @@
    surf(xt,yt,zh)
    legend('True','Fitting','Location','northeast')
 */
-
-//#define MLPNET_USE_VARIADIC
 //#define TICKTOCK
 #include "mlpnet.h"
 #include <math.h>
@@ -77,10 +75,7 @@ int main(void)
   struct timespec t0;
 #endif
   int i, j, idx, iter;
-#ifndef MLPNET_USE_VARIADIC
-  size_t net_sz[] = { 2, 10, 10, 1 };
-  mlpnet net;
-#endif
+  MlpNet net;
   float alpha = 0.999f;
   float loss, input[2] = { 0 }, * output;
   float x_min, y_min, eta, z_, z, J[2];
@@ -100,11 +95,7 @@ int main(void)
 
   /* Intialize the network */
   //srand(0);
-#ifndef MLPNET_USE_VARIADIC
-  mlpnet_init(&net, net_sz, sizeof(net_sz) / sizeof(size_t) - 2);
-#else
-  mlpnet(net, 2, 10, 10, 1);
-#endif
+  mlpnet_init(&net, (size_t[]) { 2, 10, 10, 1 }, 2);
 #ifdef USE_RELU
   net.f = f_relu;
   net.df = df_relu;

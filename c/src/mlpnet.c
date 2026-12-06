@@ -23,7 +23,7 @@ static float randn(void)
   return sqrtf(-2.0f * logf(u1)) * cosf(6.2831855f * u2); // Box-Muller transform
 }
 
-int mlpnet_init(mlpnet* net, size_t* sz, size_t nh)
+int mlpnet_init(MlpNet* net, size_t* sz, size_t nh)
 {
   size_t i, k, ny, np, dy, dp, work_len = sz[nh + 1];
   float* y, * p;
@@ -89,7 +89,7 @@ int mlpnet_init(mlpnet* net, size_t* sz, size_t nh)
   return 0;
 }
 
-void mlpnet_free(mlpnet* net)
+void mlpnet_free(MlpNet* net)
 {
   free(net->Y[0]);
   free(net->B[0]);
@@ -99,7 +99,7 @@ void mlpnet_free(mlpnet* net)
   free(net->work);
 }
 
-float* mlpnet_eval(mlpnet* net, const float* x)
+float* mlpnet_eval(MlpNet* net, const float* x)
 {
   size_t i, j, k, s0, s1;
   float fy, * Y_, * Y, * B, * W;
@@ -124,7 +124,7 @@ float* mlpnet_eval(mlpnet* net, const float* x)
   return net->Y[net->nh];
 }
 
-float mlpnet_update(mlpnet* net, const float* x, const float* y)
+float mlpnet_update(MlpNet* net, const float* x, const float* y)
 {
   size_t i, j, k, s0, s1;
   float fy, loss, t, * Y_ = 0, * B, * W, * tmp = net->work, * yh;
@@ -170,7 +170,7 @@ float mlpnet_update(mlpnet* net, const float* x, const float* y)
   return 0.5f * loss;
 }
 
-void mlpnet_jacobian(mlpnet* net, const float* x, float* J)
+void mlpnet_jacobian(MlpNet* net, const float* x, float* J)
 {
   size_t i, j, k, out, s0, s1;
   float t, * Y_, * W, * tmp = net->work;
@@ -225,7 +225,7 @@ void mlpnet_jacobian(mlpnet* net, const float* x, float* J)
   }
 }
 
-int mlpnet_train(mlpnet* net, const float* X, const float* Y, size_t n, float* work)
+int mlpnet_train(MlpNet* net, const float* X, const float* Y, size_t n, float* work)
 {
   size_t i, j, k, q, s0, s1, obs, out;
   const size_t np = net->np;

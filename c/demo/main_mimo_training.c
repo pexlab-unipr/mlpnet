@@ -1,6 +1,5 @@
 // This demo is designed to work together with
 // the MATLAB script 'demo_peaks_mimo.m'.
-#define MLPNET_USE_VARIADIC
 #include "mlpnet.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -32,6 +31,7 @@ int main(void)
   float xti, yti, zti;
   int i, j, k, iter;
   struct timespec tim;
+  MlpNet net;
 
   for (i = 0, j = 0, k = 0; k < n; k++) {
     fread(&xti, sizeof(float), 1, xt_file);
@@ -46,9 +46,9 @@ int main(void)
   fclose(xt_file);
   fclose(yt_file);
   fclose(zt_file);
-  mlpnet(net, 2, 10, 10, 10, 3);
+  mlpnet_init(&net, (size_t[]) { 2, 10, 10, 10, 3 }, 3);
   tick(&tim);
-  iter = mlpnet_train(&net, n, X, Y, 0);
+  iter = mlpnet_train(&net, X, Y, n, 0);
   printf("Elapsed time: %f s\n", tock(&tim));
   printf("# iterations: %d\n", iter);
   fwrite(net.B[0], sizeof(float), net.np, par_file);

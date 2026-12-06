@@ -8,7 +8,7 @@ DETECTUM_DIR ?= ../../detectum
 EXTRA_CFLAGS ?=
 
 CC = gcc
-CFLAGS = -Wall -Wextra -Wpedantic $(EXTRA_CFLAGS)
+CFLAGS = -Wall -Wextra -Wpedantic $(EXTRA_CFLAGS) -D MATRIXF_PRINT_DISABLE
 LFLAGS = -lm
 
 SRC = $(DETECTUM_DIR)/src/detectum.c src/mlpnet.c demo/$(TARGET).c

@@ -19,20 +19,7 @@ typedef struct {
   float tol; // relative termination tolerance
   float rho; // initial damping factor
   float mu; // damping adjustment factor (must be >= 1)
-} mlpnet;
-
-#ifdef MLPNET_USE_VARIADIC
-// Create and initialize an MLP network with the specified 
-// layer sizes, including the input and output layers. For 
-// example, mlpnet(net, n_in, n_1, n_2, ..., n_nh, n_out)
-// creates an MLP network with n_in inputs, n_out outputs 
-// and nh hidden layers, where the i-th hidden layer 
-// contains n_i neurons, for 1 <= i <= nh. 
-#define mlpnet(net, ...) \
-mlpnet net; \
-size_t net##_sz[] = {__VA_ARGS__}; \
-mlpnet_init(&net, net##_sz, sizeof(net##_sz) / sizeof(size_t) - 2)
-#endif
+} MlpNet;
 
 // Initialize an MLP network with nh hidden layers and 
 // sz = { n_in, n_1, n_2, ..., n_nh, n_out }, where n_in
@@ -40,26 +27,26 @@ mlpnet_init(&net, net##_sz, sizeof(net##_sz) / sizeof(size_t) - 2)
 // outputs and n_i is the number of neurons in the i-th 
 // hidden layer, where 1 <= i <= nh.
 // Return 0 on success, -1 on allocation failure.
-int mlpnet_init(mlpnet* net, size_t* sz, size_t nh);
+int mlpnet_init(MlpNet* net, size_t* sz, size_t nh);
 
 // Free the allocated memory.
-void mlpnet_free(mlpnet* net);
+void mlpnet_free(MlpNet* net);
 
 // Evaluate the network at x and update Y. Return a 
 // pointer to the vector of network outputs.
-float* mlpnet_eval(mlpnet* net, const float* x);
+float* mlpnet_eval(MlpNet* net, const float* x);
 
 // Compute the gradient of the loss function w.r.t. the 
 // network parameters by backpropagation at (x, y), then 
 // update W and B by stochastic gradient descent. Return
 // the loss value computed before the update. The function
 // also updates Y by evaluating the network at x.
-float mlpnet_update(mlpnet* net, const float* x, const float* y);
+float mlpnet_update(MlpNet* net, const float* x, const float* y);
 
 // Compute the Jacobian matrix J at x and store its 
 // elements in row-major order. The function also
 // updates Y by evaluating the network at x.
-void mlpnet_jacobian(mlpnet* net, const float* x, float* J);
+void mlpnet_jacobian(MlpNet* net, const float* x, float* J);
 
 // Train the MLP neural network by Levenberg-Marquardt
 // algorithm. X and Y are the arrays of training inputs and
@@ -74,7 +61,7 @@ void mlpnet_jacobian(mlpnet* net, const float* x, float* J);
 // of outputs and np is the total number of parameters.
 // If allocation fails, the function returns -1. Otherwise,
 // it returns the number of iterations taken.
-int mlpnet_train(mlpnet* net, const float* X, const float* Y,
+int mlpnet_train(MlpNet* net, const float* X, const float* Y,
   size_t n, float* work);
 
 #endif
