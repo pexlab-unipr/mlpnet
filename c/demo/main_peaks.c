@@ -75,7 +75,7 @@ int main(void)
   struct timespec t0;
 #endif
   int i, j, idx, iter;
-  MlpNet net;
+  Mlpnet net;
   float alpha = 0.999f;
   float loss, input[2] = { 0 }, * output;
   float x_min, y_min, eta, z_, z, J[2];

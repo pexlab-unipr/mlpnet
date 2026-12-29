@@ -31,7 +31,7 @@ int main(void)
   float xti, yti, zti;
   int i, j, k, iter;
   struct timespec tim;
-  MlpNet net;
+  Mlpnet net;
 
   for (i = 0, j = 0, k = 0; k < n; k++) {
     fread(&xti, sizeof(float), 1, xt_file);
