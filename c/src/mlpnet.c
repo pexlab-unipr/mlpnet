@@ -237,7 +237,7 @@ int mlpnet_train(MlpNet* net, const float* X, const float* Y, size_t n, float* w
   float* yh, * Y_ = 0, * W, * p, * tmp = net->work;
   float* g_data, * r_data, * r_data_, * Jt_data, * A_data, * b_data;
   int iter = 0;
-  Matrixf g, r, Jt, A, b;
+  Dtm_matf g, r, Jt, A, b;
 
   if (work) {
     g_data = work;
@@ -274,11 +274,11 @@ int mlpnet_train(MlpNet* net, const float* X, const float* Y, size_t n, float* w
     }
   }
   p = net->B[0];
-  matrixf_init(&g, np, 1, g_data, 0);
-  matrixf_init(&r, mn, 1, r_data, 0);
-  matrixf_init(&Jt, np, mn, Jt_data, 0);
-  matrixf_init(&A, np, np, A_data, 0);
-  matrixf_init(&b, np, 1, b_data, 0);
+  dtm_matf_init(&g, np, 1, g_data, 0);
+  dtm_matf_init(&r, mn, 1, r_data, 0);
+  dtm_matf_init(&Jt, np, mn, Jt_data, 0);
+  dtm_matf_init(&A, np, np, A_data, 0);
+  dtm_matf_init(&b, np, 1, b_data, 0);
   while (iter < net->itermax) {
     r_norm_ = r_norm;
     for (i = 0, obs = 0; obs < n; obs++) {
@@ -345,19 +345,19 @@ int mlpnet_train(MlpNet* net, const float* X, const float* Y, size_t n, float* w
           }
         }
       }
-      matrixf_multiply(&Jt, &r, &g, 1.0f, 0.0f, 0, 0);
+      dtm_matf_multiply(&Jt, &r, &g, 1.0f, 0.0f, 0, 0);
       g_norm = normf(g_data, np, 1);
       Jt_norm = normf(Jt_data, mn * np, 1);
       if (g_norm < net->tol * (1.0f + Jt_norm)) {
         break;
       }
     }
-    matrixf_multiply(&Jt, &Jt, &A, 1.0f, 0.0f, 0, 1);
+    dtm_matf_multiply(&Jt, &Jt, &A, 1.0f, 0.0f, 0, 1);
     for (i = 0; i < np; i++) {
-      matrixf_at(&A, i, i) += rho;
+      dtm_matf_at(&A, i, i) += rho;
       b_data[i] = g_data[i];
     }
-    matrixf_solve_chol(&A, &b);
+    dtm_matf_solve_chol(&A, &b);
     for (i = 0; i < np; i++) {
       p[i] += b_data[i];
     }
