@@ -8,11 +8,11 @@ DETECTUM_DIR ?= ../../detectum
 EXTRA_CFLAGS ?=
 
 CC = gcc
-CFLAGS = -Wall -Wextra -Wpedantic $(EXTRA_CFLAGS) -D DTM_MATF_PRINT_DISABLE
+CFLAGS = -std=c99 -Wall -Wextra -Wpedantic $(EXTRA_CFLAGS) -D DTM_MATF_PRINT_DISABLE
 LFLAGS = -lm
 
 SRC = $(DETECTUM_DIR)/src/detectum.c src/mlpnet.c demo/$(TARGET).c
-INC = -I inc -I $(DETECTUM_DIR)/inc
+INC = -I inc -I $(DETECTUM_DIR)/inc -I $(DETECTUM_DIR)/demo/utils
 
 .PHONY: all
 
