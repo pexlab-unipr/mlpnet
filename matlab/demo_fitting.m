@@ -41,11 +41,20 @@ switch 0
                 fprintf("Epoch %d\n",epoch);
             end
             for k = 1:length(xt)
-                net.update(xt(k)*x_scale,yt(k)*y_scale);
+                net.update_sgd(xt(k)*x_scale,yt(k)*y_scale);
             end
         end
-    case 1 % Levenberg-Marquardt algorithm
-        [iter,resnorm] = net.train(xt(:)*x_scale,yt(:)*y_scale);
+    case 1 % extended Kalman filter
+        P = eye(net.np);
+        Q = 1e-4*eye(net.np);
+        R = 1e-2*eye(net.sz(end));
+        for epoch = 1:10
+            for k = 1:length(xt)
+                P = net.update_ekf(xt(k)*x_scale,yt(k)*y_scale,P,Q,R);
+            end
+        end
+    case 2 % Levenberg-Marquardt algorithm
+        [iter,resnorm] = net.train_lm(xt(:)*x_scale,yt(:)*y_scale);
 end
 
 %% Evaluate the network

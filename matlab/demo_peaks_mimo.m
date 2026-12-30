@@ -12,22 +12,31 @@ nn = mlpnet([2,10,10,10,3]);
 
 %% Train the network
 train_env = 'matlab'; % training environment
-train_alg = 'lma'; % algorithm used in MATLAB
+train_alg = 'lm'; % algorithm used in MATLAB
 
 switch train_env
     case 'matlab' % train here
         fprintf("Training...");
         tic
         switch train_alg
-            case 'sgd' % use stochastic gradient descent
+            case 'sgd' % stochastic gradient descent
                 for epoch = 1:1000
                     if ~mod(epoch,500); disp(epoch); end
                     for k = 1:length(zt)
-                        nn.update([xt(k),yt(k)],zt(k)*[1,-1,0.1]);
+                        nn.update_sgd([xt(k),yt(k)],zt(k)*[1,-1,0.1]);
                     end
                 end
-            case 'lma' % use Levenberg-Marquardt algorithm
-                [it,e_norm] = nn.train([xt,yt],zt.*[1,-1,0.1]);
+            case 'ekf' % Extended Kalman filter
+                P = eye(nn.np);
+                Q = 1e-3*eye(nn.np);
+                R = 1e-3*eye(nn.sz(end));
+                for epoch = 1:10
+                    for k = 1:length(zt)
+                        P = nn.update_ekf([xt(k),yt(k)],zt(k)*[1,-1,0.1],P,Q,R);
+                    end
+                end
+            case 'lm' % Levenberg-Marquardt algorithm
+                [it,e_norm] = nn.train_lm([xt,yt],zt.*[1,-1,0.1]);
         end
         toc
     case 'c' % train using C interface
