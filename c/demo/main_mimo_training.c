@@ -16,7 +16,7 @@ int main(void)
   float* X = malloc(2 * n * sizeof(float));
   float* Y = malloc(3 * n * sizeof(float));
   float xti, yti, zti;
-  int i, j, k, iter;
+  int i, j, k, iter = 0;
   struct timespec tim;
   Mlpnet net;
 
@@ -35,7 +35,35 @@ int main(void)
   fclose(zt_file);
   mlpnet_init(&net, (size_t[]) { 2, 10, 10, 10, 3 }, 3);
   tic(&tim);
-  iter = mlpnet_train(&net, X, Y, n, 0);
+#if 1
+  iter = mlpnet_train_lm(&net, X, Y, n, 0);
+#else
+  size_t m = net.sz[net.nh + 1];
+  float* x, * y;
+  float* P = calloc(net.np * net.np, sizeof(float));
+  float* Q_diag = calloc(net.np, sizeof(float));
+  float* R_diag = calloc(m, sizeof(float));
+  float* work = calloc(2 * m * net.np + m * m, sizeof(float));
+  for (i = 0; i < net.np; i++) {
+    P[i + i * net.np] = 1.0f;
+    Q_diag[i] = 1e-3f;
+  }
+  for (i = 0; i < m; i++) {
+    R_diag[i] = 1e-3f;
+  }
+  for (k = 0; k < 5; k++) { // epochs
+    x = X;
+    y = Y;
+    for (i = 0; i < n; i++, x += 2, y += 3) {
+      mlpnet_update_ekf(&net, x, y, P, Q_diag, R_diag, work);
+      iter++;
+    }
+  }
+  free(P);
+  free(Q_diag);
+  free(R_diag);
+  free(work);
+#endif
   printf("Elapsed time: %f s\n", toc(&tim));
   printf("# iterations: %d\n", iter);
   fwrite(net.B[0], sizeof(float), net.np, par_file);

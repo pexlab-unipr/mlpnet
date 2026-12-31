@@ -7,18 +7,18 @@
 typedef struct {
   size_t* sz; // layer sizes, including input and output layers
   size_t nh; // number of hidden layers
-  size_t np; // total number of parameters (weights and biases)
-  float eta; // learning rate
+  size_t np; // total number of parameters (biases and weights)
   float (*f)(float); // activation function
   float (*df)(float); // derivative of the activation function
   float** Y; // output vectors for each layer
   float** B; // vectors of biases
   float** W; // matrices of weights arranged in row-major order
   float* work; // workspace memory
-  int itermax;// maximum number of iterations.
-  float tol; // relative termination tolerance
-  float rho; // initial damping factor
-  float mu; // damping adjustment factor (must be >= 1)
+  float eta; // SGD's learning rate
+  int itermax;// LM's maximum number of iterations.
+  float tol; // LM's relative termination tolerance
+  float rho; // LM's initial damping factor
+  float mu; // LM's damping adjustment factor (must be >= 1)
 } Mlpnet;
 
 // Initialize an MLP network with nh hidden layers and 
@@ -38,17 +38,31 @@ float* mlpnet_eval(Mlpnet* net, const float* x);
 
 // Compute the gradient of the loss function w.r.t. the 
 // network parameters by backpropagation at (x, y), then 
-// update W and B by stochastic gradient descent. Return
-// the loss value computed before the update. The function
-// also updates Y by evaluating the network at x.
-float mlpnet_update(Mlpnet* net, const float* x, const float* y);
+// update W and B by stochastic gradient descent (SGD). 
+// Return the loss value computed before the update. The
+// function also updates Y by evaluating the network at x.
+float mlpnet_update_sgd(Mlpnet* net, const float* x, const float* y);
+
+// Update W and B by extended Kalman filter (EKF) based on 
+// the new observation (x, y). P is the the covariance 
+// matrix of the estimate, which is must be supplied as a 
+// full matrix. Q_diag and R_diag are diagonals of the 
+// covariance matrices of the process noise and the 
+// measurement noise, respectively. The array work is the 
+// workspace memory: this must have a minimum length of 
+// m * (2 * np + m), where m is the number of outputs and
+// np is the total number of parameters. Return the loss 
+// value computed before the update. The function also 
+// updates Y by evaluating the network at x.
+float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
+  float* P, const float* Q_diag, const float* R_diag, float* work);
 
 // Compute the Jacobian matrix J at x and store its 
 // elements in row-major order. The function also
 // updates Y by evaluating the network at x.
 void mlpnet_jacobian(Mlpnet* net, const float* x, float* J);
 
-// Train the MLP neural network by Levenberg-Marquardt
+// Train the MLP neural network by Levenberg-Marquardt (LM)
 // algorithm. X and Y are the arrays of training inputs and
 // outputs, respectively; their elements must be stored in 
 // row-major order. Each row of X and Y must correspond to 
@@ -61,7 +75,7 @@ void mlpnet_jacobian(Mlpnet* net, const float* x, float* J);
 // of outputs and np is the total number of parameters.
 // If allocation fails, the function returns -1. Otherwise,
 // it returns the number of iterations taken.
-int mlpnet_train(Mlpnet* net, const float* X, const float* Y,
+int mlpnet_train_lm(Mlpnet* net, const float* X, const float* Y,
   size_t n, float* work);
 
 #endif

@@ -94,7 +94,7 @@ int main(void)
     input[0] = xt[idx] / 3.0f;
     input[1] = yt[idx] / 3.0f;
     output = &zt[idx];
-    loss = alpha * loss + (1 - alpha) * mlpnet_update(&net, input, output);
+    loss = alpha * loss + (1 - alpha) * mlpnet_update_sgd(&net, input, output);
     if (!(++iter % 10000)) {
       printf("%9.4e\n", loss);
     }

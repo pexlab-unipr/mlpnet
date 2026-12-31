@@ -2,11 +2,9 @@ classdef mlpnet < handle
     % Multilayer perceptron (MLP) neural network
 
     properties
-        % General properties
         sz; % layer sizes, including input and output layers
         nh; % number of hidden layers
         np; % total number of parameters (biases and weights)
-        eta = 1e-3; % learning rate for stochastic gradient descent
         f = @(x) tanh(x); % activation function
         df = @(x) 1 - tanh(x).^2; % derivative of the activation function
         Y; % outputs for each layer
@@ -14,12 +12,12 @@ classdef mlpnet < handle
         W; % weights
         gB; % gradient of the loss function w.r.t. the biases
         gW; % gradient of the loss function w.r.t. the weights
-        % Parameters for Levenberg-Marquardt training algorithm
-        itermax = 1000; % maximum number of iterations.
-        tol = 1e-2; % relative termination tolerance
-        rho = 1e-3; % initial damping factor
-        mu = 2; % damping adjustment factor (must be >= 1)
-        solver = 'normal'; % linear solver: 'normal' or 'robust'
+        eta = 1e-3; % SGD's learning rate
+        itermax = 1000; % LM's maximum number of iterations.
+        tol = 1e-2; % LM's relative termination tolerance
+        rho = 1e-3; % LM's initial damping factor
+        mu = 2; % LM's damping adjustment factor (must be >= 1)
+        solver = 'normal'; % LM's linear solver: 'normal' or 'robust'
     end
 
     methods
@@ -84,12 +82,12 @@ classdef mlpnet < handle
             % measurement noise, respectively. Return the loss value
             % computed before the update. The function also updates Y by
             % evaluating the network at x.
-            C = get_jacobian_wrt_params(net,x(:).');
+            C = get_jacobian_wrt_parameters(net,x(:).');
             L = P*C'/(C*P*C' + R);
             P = P + Q - L*C*P;
             e = y(:).' - net.Y{end};
             loss = 0.5*(e*e');
-            correct_params(net,L*e.');
+            correct_parameters(net,L*e.');
         end
 
         function J = jacobian(net,x)
@@ -131,13 +129,13 @@ classdef mlpnet < handle
                 r_norm = norm(r(:));
                 if net.mu > 1 && r_norm > r_norm_
                     rho_sr = rho_sr*net.mu;
-                    correct_params(net,-dp);
+                    correct_parameters(net,-dp);
                     r = r_;
                     r_norm = r_norm_;
                 else
                     rho_sr = rho_sr/mu_sr;
                     r_ = r;
-                    J = get_jacobian_wrt_params(net,X);
+                    J = get_jacobian_wrt_parameters(net,X);
                     g = J'*r(:);
                     if norm(g) < net.tol*(1 + norm(J,'fro'))
                         return
@@ -152,13 +150,15 @@ classdef mlpnet < handle
                         b = [r(:); zeros(net.np,1)];
                 end
                 dp = A\b;
-                correct_params(net,dp);
+                correct_parameters(net,dp);
             end
         end
     end
 
     methods (Access = private)
-        function J = get_jacobian_wrt_params(net,X)
+        function J = get_jacobian_wrt_parameters(net,X)
+            % Return the Jacobian matrix containing the partial derivatives
+            % of network outputs with respect to its parameters.
             m = net.sz(end);
             n = size(X,1);
             J = zeros(m*n,net.np);
@@ -186,7 +186,8 @@ classdef mlpnet < handle
             end
         end
 
-        function correct_params(net,dp)
+        function correct_parameters(net,dp)
+            % Apply the corrections dp to the network parameters.
             row = 0;
             for k = net.nh+1:-1:1
                 row = row(end)+1:row(end)+numel(net.B{k});
