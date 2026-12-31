@@ -77,7 +77,8 @@ static void get_jacobian_wrt_parameters(Mlpnet* net,
 
 int mlpnet_init(Mlpnet* net, size_t* sz, size_t nh)
 {
-  size_t i, k, ny, np, dy, dp, work_len = sz[nh + 1];
+  size_t i, k, ny, np, dy, dp;
+  size_t work_len = sz[nh + 1];
   float* y, * p;
 
   net->sz = sz;
@@ -179,14 +180,17 @@ float* mlpnet_eval(Mlpnet* net, const float* x)
 float mlpnet_update_sgd(Mlpnet* net, const float* x, const float* y)
 {
   size_t i, j, k, s0, s1;
-  float fy, loss = 0, t, * Y_ = 0, * B, * W, * tmp = net->work, * yh;
+  const size_t m = net->sz[net->nh + 1];
+  float fy, loss, t, * Y_ = 0, * B, * W, * yh;
+  float* tmp = net->work;
   const float eta = net->eta;
 
   yh = mlpnet_eval(net, x);
-  for (i = 0; i < net->sz[net->nh + 1]; i++) {
+  for (loss = 0, i = 0; i < m; i++) {
     tmp[i] = yh[i] - y[i];
     loss += tmp[i] * tmp[i];
   }
+  loss *= 0.5f;
   for (k = net->nh + 1; k-- > 0;) {
     s0 = net->sz[k];
     s1 = net->sz[k + 1];
@@ -218,7 +222,7 @@ float mlpnet_update_sgd(Mlpnet* net, const float* x, const float* y)
       }
     }
   }
-  return 0.5f * loss;
+  return loss;
 }
 
 float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
@@ -227,37 +231,37 @@ float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
   size_t i, j;
   const size_t np = net->np;
   const size_t m = net->sz[net->nh + 1];
-  float e, loss = 0;
+  float e, loss;
   float* yh = net->Y[net->nh], * p = net->B[0];
   Dtm_matf P_ = { np, np, P };
-  Dtm_matf Lt = { m, np, work };
+  Dtm_matf K = { m, np, work };
   Dtm_matf Ct = { np, m, work };
   Dtm_matf CP = { m, np, Ct.data + np * m };
-  Dtm_matf CPCt = { m, m, CP.data + np * m };
-  Dtm_matf CPCt_plus_R = { m, m, CPCt.data };
+  Dtm_matf S = { m, m, CP.data + np * m };
 
   get_jacobian_wrt_parameters(net, x, Ct.data, 1);
-  dtm_matf_multiply(&Ct, &P_, &CP, 1.0f, 0.0f, 1, 0);
-  dtm_matf_multiply(&CP, &Ct, &CPCt, 1.0f, 0.0f, 0, 0);
-  for (i = 0; i < m; i++) {
-    dtm_matf_at(&CPCt_plus_R, i, i) += R_diag[i];
-  }
-  for (i = 0; i < m * np; i++) {
-    Lt.data[i] = CP.data[i];
-  }
-  dtm_matf_solve_lu(&CPCt_plus_R, &Lt);
-  dtm_matf_multiply(&Lt, &CP, &P_, -1.0f, 1.0f, 1, 0);
-  for (i = 0; i < np; i++) {
-    dtm_matf_at(&P_, i, i) += Q_diag[i];
-    for (j = 0; j < m; j++) {
-      p[i] += dtm_matf_at(&Lt, j, i) * (y[j] - yh[j]);
-    }
-  }
-  for (i = 0; i < m; i++) {
+  for (loss = 0, i = 0; i < m; i++) {
     e = yh[i] - y[i];
     loss += e * e;
   }
-  return 0.5f * loss;
+  loss *= 0.5f;
+  dtm_matf_multiply(&Ct, &P_, &CP, 1.0f, 0.0f, 1, 0);
+  dtm_matf_multiply(&CP, &Ct, &S, 1.0f, 0.0f, 0, 0);
+  for (i = 0; i < m; i++) {
+    dtm_matf_at(&S, i, i) += R_diag[i];
+  }
+  for (i = 0; i < m * np; i++) {
+    K.data[i] = CP.data[i];
+  }
+  dtm_matf_solve_lu(&S, &K);
+  dtm_matf_multiply(&K, &CP, &P_, -1.0f, 1.0f, 1, 0);
+  for (i = 0; i < np; i++) {
+    dtm_matf_at(&P_, i, i) += Q_diag[i];
+    for (j = 0; j < m; j++) {
+      p[i] += dtm_matf_at(&K, j, i) * (y[j] - yh[j]);
+    }
+  }
+  return loss;
 }
 
 void mlpnet_jacobian(Mlpnet* net, const float* x, float* J)
@@ -315,14 +319,17 @@ void mlpnet_jacobian(Mlpnet* net, const float* x, float* J)
   }
 }
 
-int mlpnet_train_lm(Mlpnet* net, const float* X, const float* Y, size_t n, float* work)
+int mlpnet_train_lm(Mlpnet* net, const float* X, const float* Y,
+  size_t n, float* work)
 {
   size_t i, obs, out;
   const size_t np = net->np;
   const size_t m = net->sz[net->nh + 1];
   const size_t mn = m * n;
-  float r_norm = INFINITY, r_norm_, g_norm, Jt_norm, rho = net->rho * net->mu;
-  float* yh, * p, * g_data, * r_data, * r_data_, * Jt_data, * A_data, * b_data;
+  float r_norm = INFINITY, r_norm_, g_norm, Jt_norm;
+  float rho = net->rho * net->mu, * yh, * p;
+  float* g_data, * r_data, * r_data_;
+  float* Jt_data, * A_data, * b_data;
   const float* x, * y;
   int iter = 0;
   Dtm_matf g, r, Jt, A, b;

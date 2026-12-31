@@ -44,16 +44,15 @@ float* mlpnet_eval(Mlpnet* net, const float* x);
 float mlpnet_update_sgd(Mlpnet* net, const float* x, const float* y);
 
 // Update W and B by extended Kalman filter (EKF) based on 
-// the new observation (x, y). P is the the covariance 
-// matrix of the estimate, which is must be supplied as a 
-// full matrix. Q_diag and R_diag are diagonals of the 
-// covariance matrices of the process noise and the 
-// measurement noise, respectively. The array work is the 
-// workspace memory: this must have a minimum length of 
-// m * (2 * np + m), where m is the number of outputs and
-// np is the total number of parameters. Return the loss 
-// value computed before the update. The function also 
-// updates Y by evaluating the network at x.
+// the new observation (x, y). P is the covariance matrix 
+// of the parameter estimates and must be supplied as a full
+// matrix. Q_diag and R_diag contain the diagonal elements of 
+// the process noise and the measurement noise covariance 
+// matrices, respectively. The array work is provides workspace
+// memory and must have a minimum length of m * (2 * np + m), 
+// where m is the number of outputs and np is the total number of 
+// parameters. Return the loss value computed before the update.
+// The function also updates Y by evaluating the network at x.
 float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
   float* P, const float* Q_diag, const float* R_diag, float* work);
 

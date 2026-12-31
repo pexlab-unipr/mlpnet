@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #define n 1000
+#define LM
 
 int main(void)
 {
@@ -35,7 +36,7 @@ int main(void)
   fclose(zt_file);
   mlpnet_init(&net, (size_t[]) { 2, 10, 10, 10, 3 }, 3);
   tic(&tim);
-#if 1
+#ifdef LM
   iter = mlpnet_train_lm(&net, X, Y, n, 0);
 #else
   size_t m = net.sz[net.nh + 1];
