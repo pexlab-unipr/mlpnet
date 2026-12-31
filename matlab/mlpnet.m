@@ -83,10 +83,11 @@ classdef mlpnet < handle
             % computed before the update. The function also updates Y by
             % evaluating the network at x.
             C = get_jacobian_wrt_parameters(net,x(:).');
-            L = P*C'/(C*P*C' + R);
-            P = P + Q - L*C*P;
             e = y(:).' - net.Y{end};
             loss = 0.5*(e*e');
+            L = P*C'/(C*P*C' + R);
+            P = P + Q - L*C*P;
+            P = 0.5*(P + P');
             correct_parameters(net,L*e.');
         end
 

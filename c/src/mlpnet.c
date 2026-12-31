@@ -231,7 +231,7 @@ float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
   size_t i, j;
   const size_t np = net->np;
   const size_t m = net->sz[net->nh + 1];
-  float e, loss;
+  float e, loss, * pij, * pji;
   float* yh = net->Y[net->nh], * p = net->B[0];
   Dtm_matf P_ = { np, np, P };
   Dtm_matf K = { m, np, work };
@@ -259,6 +259,13 @@ float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
     dtm_matf_at(&P_, i, i) += Q_diag[i];
     for (j = 0; j < m; j++) {
       p[i] += dtm_matf_at(&K, j, i) * (y[j] - yh[j]);
+    }
+  }
+  for (j = 0; j < np; j++) {
+    for (i = j + 1; i < np; i++) {
+      pij = &dtm_matf_at(&P_, i, j);
+      pji = &dtm_matf_at(&P_, j, i);
+      *pij = *pji = 0.5f * (*pij + *pji);
     }
   }
   return loss;

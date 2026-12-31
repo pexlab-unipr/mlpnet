@@ -52,7 +52,7 @@ int main(void)
   for (i = 0; i < m; i++) {
     R_diag[i] = 1e-3f;
   }
-  for (k = 0; k < 5; k++) { // epochs
+  for (k = 0; k < 10; k++) { // epochs
     x = X;
     y = Y;
     for (i = 0; i < n; i++, x += 2, y += 3) {
