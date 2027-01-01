@@ -253,7 +253,9 @@ float mlpnet_update_ekf(Mlpnet* net, const float* x, const float* y,
   for (i = 0; i < m * np; i++) {
     K.data[i] = CP.data[i];
   }
-  dtm_matf_solve_lu(&S, &K);
+  if (dtm_matf_solve_lu(&S, &K) < 0) {
+    return -1.0f;
+  }
   dtm_matf_multiply(&K, &CP, &P_, -1.0f, 1.0f, 1, 0);
   for (i = 0; i < np; i++) {
     dtm_matf_at(&P_, i, i) += Q_diag[i];

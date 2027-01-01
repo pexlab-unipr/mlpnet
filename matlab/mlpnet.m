@@ -77,11 +77,14 @@ classdef mlpnet < handle
 
         function [P,loss] = update_ekf(net,x,y,P,Q,R)
             % Update W and B by extended Kalman filter (EKF) based on the
-            % new observation (x, y). P, Q and R are the covariance
-            % matrices of the parameter estimates, the process noise and
-            % the measurement noise, respectively. Return the loss value
-            % computed before the update. The function also updates Y by
-            % evaluating the network at x.
+            % new observation (x, y) and return the loss value computed
+            % before the update. P, Q and R are the covariance matrices
+            % associatrd with the parameter estimates, the process noise
+            % and the measurement noise, respectively. P and Q are np-by-np
+            % matrices, where np is the total number of network parameters,
+            % whereas R is an m-by-m matrix, where m is the number of
+            % network outputs. The function also updates Y by evaluating
+            % the network at x.
             C = get_jacobian_wrt_parameters(net,x(:).');
             e = y(:).' - net.Y{end};
             loss = 0.5*(e*e');
