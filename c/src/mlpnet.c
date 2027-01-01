@@ -278,8 +278,8 @@ void mlpnet_jacobian(Mlpnet* net, const float* x, float* J)
   size_t i, j, k, out, s0, s1;
   float t, * Y_, * W, * tmp = net->work;
 
+  mlpnet_eval(net, x);
   if (net->nh > 0) {
-    mlpnet_eval(net, x);
     for (out = 0; out < net->sz[net->nh + 1]; out++) {
       s0 = net->sz[net->nh];
       s1 = net->sz[net->nh + 1];

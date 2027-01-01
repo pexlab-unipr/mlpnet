@@ -3,7 +3,7 @@ classdef mlpnet < handle
 
     properties
         sz; % layer sizes, including input and output layers
-        nh; % number of hidden layers
+        nh; % number of hidden layers (can be 0)
         np; % total number of parameters (biases and weights)
         f = @(x) tanh(x); % activation function
         df = @(x) 1 - tanh(x).^2; % derivative of the activation function
@@ -98,8 +98,8 @@ classdef mlpnet < handle
             % Return the Jacobian matrix of the network output with respect
             % to the input x. The function also updates Y by evaluating the
             % network at x.
+            net.eval(x);
             if net.nh > 0
-                net.eval(x);
                 J = zeros(net.sz(end),net.sz(1));
                 for out = 1:net.sz(end)
                     t = (net.W{net.nh+1}(:,out).').*net.df(net.Y{net.nh});

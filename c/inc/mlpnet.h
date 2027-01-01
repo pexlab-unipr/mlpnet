@@ -6,7 +6,7 @@
 // Multilayer perceptron (MLP) neural network
 typedef struct {
   size_t* sz; // layer sizes, including input and output layers
-  size_t nh; // number of hidden layers
+  size_t nh; // number of hidden layers (can be 0)
   size_t np; // total number of parameters (biases and weights)
   float (*f)(float); // activation function
   float (*df)(float); // derivative of the activation function
