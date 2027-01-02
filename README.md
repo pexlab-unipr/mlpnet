@@ -1,3 +1,12 @@
-This is compact library for the implementation of multilayer perceptron (MLP) neural networks. 
-The same algorithms are available in both MATLAB and C.
-The C code depends on DeTecTUM library https://github.com/matteodalboni/detectum.
+# MLPNet
+This is a lightweight library for the implementation and training of multilayer perceptron (MLP) neural networks. 
+
+## Training algorithms
+The library provides implementations of the following training algorithms:
+* Stochastic Gradient Descent (SGD)
+* Extended Kalman Filter (EKF)
+* Levenberg-Marquardt (LM)
+All algorithms are available in both MATLAB and C.
+
+## Dependencies
+The C implementation depends on DeTecTUM library (https://github.com/matteodalboni/detectum).
